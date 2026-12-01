@@ -1910,6 +1910,14 @@ header .head .logo img{width:100%!important;height:100%!important;object-fit:con
    box.innerHTML=`
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3 style="margin:0">ব্যক্তিগত পরিচয়পত্রের তথ্য এডিট</h3><button type="button" id="aeClose" class="secondary">বন্ধ</button></div>
     <p style="font-size:12px;color:#64748b">নাম, মোবাইল, NID, জন্মতারিখ, বাবা-মায়ের নাম, ঠিকানা ও ছবি পরিবর্তন করতে পারবেন।</p>
+    <details style="border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin:12px 0">
+     <summary style="font-weight:700;cursor:pointer">লোনের হিসাব সংশোধন (প্রয়োজন হলে)</summary>
+     <p style="font-size:12px;color:#64748b">লোনের টাকা ভুল হলে এখানে সংশোধন করুন। আগের জমার রেকর্ড থাকবে।</p>
+     <label>লোনের মূল টাকা (৳)<input id="aeGiven" type="number" min="0" step="0.01" style="display:block;width:100%;box-sizing:border-box;padding:9px"></label>
+     <label>কিস্তির মেয়াদ (সপ্তাহ)<input id="aeWeeks" type="number" min="1" max="260" style="display:block;width:100%;box-sizing:border-box;padding:9px"></label>
+     <label>টাকা দেওয়ার / প্রথম সংগ্রহের তারিখ (ভুল হলে এখানে ঠিক করুন)<input id="aeStart" type="date" required style="display:block;width:100%;box-sizing:border-box;padding:9px"></label>
+     <div id="aeLoanPreview" style="font-size:12px;color:#475569;margin-top:8px"></div>
+    </details>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0">
      <label>গ্রাহকের নাম<input id="aeName" style="display:block;width:100%;box-sizing:border-box;padding:9px"></label>
      <label>মোবাইল নম্বর<input id="aePhone" inputmode="tel" style="display:block;width:100%;box-sizing:border-box;padding:9px"></label>
@@ -1935,14 +1943,6 @@ header .head .logo img{width:100%!important;height:100%!important;object-fit:con
      <b>ভোটার আইডি কার্ডের ছবি</b><input id="aeNidFile" type="file" accept="image/*" capture="environment" style="display:block;margin:8px 0">
      <img id="aeNidPreview" alt="NID ছবি" style="display:none;max-width:150px;max-height:90px;object-fit:contain">
     </div>
-    <details style="border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin:12px 0">
-     <summary style="font-weight:700;cursor:pointer">লোনের হিসাব সংশোধন (প্রয়োজন হলে)</summary>
-     <p style="font-size:12px;color:#64748b">লোনের টাকা ভুল হলে এখানে সংশোধন করুন। আগের জমার রেকর্ড থাকবে।</p>
-     <label>লোনের মূল টাকা (৳)<input id="aeGiven" type="number" min="0" step="0.01" style="display:block;width:100%;box-sizing:border-box;padding:9px"></label>
-     <label>কিস্তির মেয়াদ (সপ্তাহ)<input id="aeWeeks" type="number" min="1" max="260" style="display:block;width:100%;box-sizing:border-box;padding:9px"></label>
-     <label>টাকা দেওয়ার / প্রথম সংগ্রহের তারিখ (ভুল হলে এখানে ঠিক করুন)<input id="aeStart" type="date" required style="display:block;width:100%;box-sizing:border-box;padding:9px"></label>
-     <div id="aeLoanPreview" style="font-size:12px;color:#475569;margin-top:8px"></div>
-    </details>
     <div style="display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:-16px;background:#fff;padding:12px 0 0">
      <button type="button" class="secondary" id="aeCancel">বাতিল</button><button type="button" id="aeSave">সংরক্ষণ</button>
     </div>`;
@@ -1970,9 +1970,9 @@ header .head .logo img{width:100%!important;height:100%!important;object-fit:con
    imageInput('aeNidFile','aeNidPreview',setNid,nidPhoto);
    const close=()=>overlay.remove();$('aeClose').onclick=close;$('aeCancel').onclick=close;
    $('aeSave').onclick=function(){
-     const name=$('aeName').value.trim(),phone=$('aePhone').value.trim();
+     const name=$('aeName').value.trim(),phone=$('aePhone').value.trim(),start=$('aeStart').value;
      if(!name||!phone)return alert('গ্রাহকের নাম ও মোবাইল নম্বর লিখুন।');
-    if(!start)return alert('টাকা সংগ্রহের প্রথম তারিখ নির্বাচন করুন।');
+     if(!start)return alert('টাকা সংগ্রহের প্রথম তারিখ নির্বাচন করুন।');
      const principal=Number($('aeGiven').value),weeks=Number($('aeWeeks').value);
      if(!Number.isFinite(principal)||principal<0||!Number.isInteger(weeks)||weeks<1||weeks>260)return alert('লোনের হিসাব সঠিকভাবে দিন।');
      c.name=name;c.phone=phone;c.nidNumber=$('aeNid').value.trim();c.dob=$('aeDob').value.trim();c.fatherName=$('aeFather').value.trim();c.motherName=$('aeMother').value.trim();c.address=$('aeAddress').value.trim();
