@@ -10,10 +10,13 @@ import {
   getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js';
+
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const firestore = getFirestore(app);
+const functions = getFunctions(app, 'asia-south1');
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
 
@@ -46,6 +49,93 @@ function emptyAccountData() {
 }
 function cleanData(data) { return JSON.parse(JSON.stringify(data ?? emptyAccountData())); }
 const publicLedgerId = new URLSearchParams(location.search).get('portal');
+
+const personalLedgerId = new URLSearchParams(location.search).get('personal');
+const callFunction = name => httpsCallable(functions, name);
+const bnMoney = value => '৳' + Number(value || 0).toLocaleString('en-IN');
+function safeText(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function personalShareUrl(id) { const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('personal',id);return u.href; }
+function personalStatus(message) { const n=document.getElementById('personalLedgerStatus'); if(n)n.textContent=message; }
+window.asthaCreatePersonalLedger = async function() {
+  if(!activeUser){alert('আগে অ্যাডমিন Gmail দিয়ে লগইন করুন।');return;}
+  const name=document.getElementById('personalNewName')?.value.trim()||'';
+  const phone=document.getElementById('personalNewPhone')?.value.trim()||'';
+  const pin=document.getElementById('personalNewPin')?.value||'';
+  if(!name||!phone||!/^\d{4}$/.test(pin)){alert('নাম, মোবাইল নম্বর ও ৪ সংখ্যার PIN দিন।');return;}
+  try {
+    personalStatus('নতুন হিসাব তৈরি হচ্ছে…');
+    const result=await callFunction('createPersonalLedger')({name,phone,pin});
+    document.getElementById('personalNewName').value='';document.getElementById('personalNewPhone').value='';document.getElementById('personalNewPin').value='';
+    personalStatus('নতুন ব্যক্তিগত হিসাব তৈরি হয়েছে।');
+    await window.asthaLoadPersonalLedgers();
+    const url=personalShareUrl(result.data.id);
+    alert('হিসাব তৈরি হয়েছে। এই ব্যক্তির আলাদা লিংক:\n'+url+'\n\nলিংকটি কপি করে শেয়ার করুন।');
+  } catch(e){personalStatus('হিসাব তৈরি হয়নি: '+(e.message||e));}
+};
+window.asthaLoadPersonalLedgers = async function() {
+  const list=document.getElementById('personalLedgerList'); if(!list)return;
+  if(!activeUser){list.textContent='ব্যক্তিগত হিসাব দেখতে অ্যাডমিন হিসেবে লগইন করুন।';return;}
+  list.textContent='ব্যক্তিগত হিসাব লোড হচ্ছে…';
+  try {
+    const result=await callFunction('listPersonalLedgers')({});
+    const ledgers=result.data.ledgers||[];
+    if(!ledgers.length){list.innerHTML='<p class="muted">এখনো কোনো ব্যক্তিগত হিসাব তৈরি করা হয়নি।</p>';return;}
+    list.innerHTML=ledgers.map(l=>{
+      const link=personalShareUrl(l.id);
+      const entries=(l.entries||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+      const rows=entries.map(e=>`<div class="customer" style="align-items:center"><div style="flex:1"><b style="color:${e.type==='পাব'?'#b91c1c':'#168447'}">${safeText(e.type)}</b> · <b>${bnMoney(e.amount)}</b><small>${safeText(e.date||'')} ${safeText(e.note||'')}</small></div><button class="secondary" type="button" onclick="window.asthaEditPersonalEntry?.('${l.id}','${e.id}')">এডিট</button><button class="danger" type="button" onclick="window.asthaDeletePersonalEntry?.('${l.id}','${e.id}')">মুছুন</button></div>`).join('')||'<p class="muted">এখনো কোনো হিসাব যোগ হয়নি।</p>';
+      return `<div class="panel" style="margin-top:12px"><h3>${safeText(l.name)}</h3><p class="muted">${safeText(l.phone)}</p><input readonly value="${safeText(link)}" style="width:100%;box-sizing:border-box;padding:9px" id="personalLink_${l.id}"><button class="secondary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('personalLink_${l.id}').value).then(()=>alert('লিংক কপি হয়েছে')).catch(()=>alert('লিংকটি চেপে ধরে কপি করুন'))">লিংক কপি করুন</button><div class="divider-space"></div><label>হিসাবের ধরন</label><select id="personalType_${l.id}"><option value="পাব">পাব</option><option value="দিব">দিব</option></select><label>টাকার পরিমাণ</label><input id="personalAmount_${l.id}" type="number" min="0.01" step="0.01" placeholder="টাকার পরিমাণ"><label>তারিখ</label><input id="personalDate_${l.id}" type="date" value="${new Date().toISOString().slice(0,10)}"><label>বিবরণ (ঐচ্ছিক)</label><input id="personalNote_${l.id}" maxlength="160" placeholder="ছোট বিবরণ"><button type="button" onclick="window.asthaAddPersonalEntry?.('${l.id}')">হিসাব যোগ করুন</button><div class="divider-space"></div><h4>হিসাবের তালিকা</h4>${rows}<div class="top-actions"><button class="secondary" type="button" onclick="window.asthaChangePersonalPin?.('${l.id}')">PIN পরিবর্তন</button><button class="danger" type="button" onclick="window.asthaDeletePersonalLedger?.('${l.id}')">এই ব্যক্তির হিসাব মুছুন</button></div></div>`;
+    }).join('');
+  } catch(e){list.textContent='হিসাব লোড হয়নি: '+(e.message||e);}
+};
+window.asthaAddPersonalEntry = async function(id) {
+  const type=document.getElementById('personalType_'+id)?.value;
+  const amount=Number(document.getElementById('personalAmount_'+id)?.value);
+  const date=document.getElementById('personalDate_'+id)?.value;
+  const note=document.getElementById('personalNote_'+id)?.value.trim()||'';
+  if(!['পাব','দিব'].includes(type)||!Number.isFinite(amount)||amount<=0||!date){alert('পাব/দিব, সঠিক টাকার পরিমাণ ও তারিখ দিন।');return;}
+  try{await callFunction('savePersonalEntry')({id,type,amount,date,note});await window.asthaLoadPersonalLedgers();}catch(e){alert('হিসাব যোগ হয়নি: '+(e.message||e));}
+};
+window.asthaEditPersonalEntry = async function(id,entryId) {
+  const amount=prompt('নতুন টাকার পরিমাণ লিখুন:'); if(amount===null)return;
+  const date=prompt('তারিখ লিখুন (YYYY-MM-DD):'); if(date===null)return;
+  const note=prompt('বিবরণ লিখুন (না থাকলে ফাঁকা রাখুন):')??'';
+  try{await callFunction('savePersonalEntry')({id,entryId,amount:Number(amount),date,note});await window.asthaLoadPersonalLedgers();}catch(e){alert('হিসাব সম্পাদনা হয়নি: '+(e.message||e));}
+};
+window.asthaDeletePersonalEntry = async function(id,entryId) {
+  if(!confirm('এই হিসাবটি মুছে ফেলবেন?'))return;
+  try{await callFunction('deletePersonalEntry')({id,entryId});await window.asthaLoadPersonalLedgers();}catch(e){alert('হিসাব মোছা যায়নি: '+(e.message||e));}
+};
+window.asthaChangePersonalPin = async function(id) {
+  const pin=prompt('নতুন ৪ সংখ্যার PIN লিখুন:'); if(pin===null)return;
+  if(!/^\d{4}$/.test(pin)){alert('PIN অবশ্যই ৪ সংখ্যার হতে হবে।');return;}
+  try{await callFunction('changePersonalPin')({id,pin});alert('PIN পরিবর্তন হয়েছে।');}catch(e){alert('PIN পরিবর্তন হয়নি: '+(e.message||e));}
+};
+window.asthaDeletePersonalLedger = async function(id) {
+  if(!confirm('এই ব্যক্তির সম্পূর্ণ হিসাব ও সব এন্ট্রি মুছে ফেলবেন?'))return;
+  try{await callFunction('deletePersonalLedger')({id});await window.asthaLoadPersonalLedgers();}catch(e){alert('হিসাব মোছা যায়নি: '+(e.message||e));}
+};
+async function renderPersonalLedger(id) {
+  document.body.innerHTML=`<main style="max-width:560px;margin:18px auto;padding:14px;font-family:Arial,sans-serif;color:#222"><section style="border:2px solid #8B0000;border-radius:16px;padding:16px;background:#fff"><h2 style="text-align:center;color:#8B0000;margin:4px 0 18px">ব্যক্তিগত হিসাব</h2><div id="personalViewLogin"><label>মোবাইল নম্বর</label><input id="personalViewPhone" type="tel" autocomplete="tel" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #aaa;border-radius:8px;margin:7px 0 12px;font-size:16px"><label>৪ সংখ্যার PIN</label><input id="personalViewPin" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #aaa;border-radius:8px;margin:7px 0 12px;font-size:16px"><button id="personalViewSubmit" style="width:100%;padding:12px;background:#8B0000;color:#fff;border:0;border-radius:9px;font-size:16px">হিসাব দেখুন</button><p id="personalViewStatus" aria-live="polite"></p></div><div id="personalViewResult"></div></section></main>`;
+  const show=async()=>{
+    const phone=document.getElementById('personalViewPhone').value.trim();const pin=document.getElementById('personalViewPin').value;
+    const statusNode=document.getElementById('personalViewStatus');statusNode.textContent='হিসাব যাচাই হচ্ছে…';
+    if(!phone||!/^\d{4}$/.test(pin)){statusNode.textContent='মোবাইল নম্বর ও ৪ সংখ্যার PIN দিন।';return;}
+    try{
+      const result=await callFunction('viewPersonalLedger')({id,phone,pin});const ledger=result.data.ledger;
+      const entries=(ledger.entries||[]).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+      const totalIn=entries.filter(e=>e.type==='পাব').reduce((a,e)=>a+Number(e.amount||0),0);
+      const totalOut=entries.filter(e=>e.type==='দিব').reduce((a,e)=>a+Number(e.amount||0),0);
+      const rows=entries.slice().reverse().map(e=>`<div style="border-bottom:1px solid #eee;padding:10px 2px;display:flex;justify-content:space-between;gap:8px"><div><b style="color:${e.type==='পাব'?'#b91c1c':'#168447'}">${safeText(e.type)}</b><div style="font-size:12px;color:#666">${safeText(e.date||'')} ${safeText(e.note||'')}</div></div><b style="white-space:nowrap">${bnMoney(e.amount)}</b></div>`).join('')||'<p>এখনো কোনো হিসাব যোগ করা হয়নি।</p>';
+      document.getElementById('personalViewLogin').style.display='none';
+      document.getElementById('personalViewResult').innerHTML=`<h3 style="text-align:center">${safeText(ledger.name)}</h3><p style="text-align:center;color:#666">${safeText(ledger.phone)}</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0"><div style="background:#fff1f1;border:1px solid #b91c1c;border-radius:10px;padding:14px;text-align:center"><div style="color:#b91c1c;font-weight:bold">পাব</div><strong style="font-size:22px;color:#b91c1c">${bnMoney(totalIn)}</strong></div><div style="background:#effaf2;border:1px solid #168447;border-radius:10px;padding:14px;text-align:center"><div style="color:#168447;font-weight:bold">দিব</div><strong style="font-size:22px;color:#168447">${bnMoney(totalOut)}</strong></div></div><h3>হিসাবের বিবরণ</h3>${rows}<button onclick="location.reload()" style="width:100%;margin-top:14px;padding:10px;border:0;border-radius:8px;background:#eee">আবার প্রবেশ</button>`;
+      document.title='ব্যক্তিগত হিসাব — '+ledger.name;
+    }catch(e){statusNode.textContent=(e.message||'তথ্য যাচাই হয়নি।')+' আবার চেষ্টা করুন।';}
+  };
+  document.getElementById('personalViewSubmit').addEventListener('click',show);
+  document.getElementById('personalViewPin').addEventListener('keydown',e=>{if(e.key==='Enter')show();});
+}
+
 function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
 function moneyBn(value) { return '৳' + Number(value || 0).toLocaleString('en-IN'); }
 async function renderPublicLedger(ownerUid) {
@@ -334,7 +424,9 @@ function attachSaveSync() {
 }
 attachSaveSync();
 
-if (publicLedgerId) {
+if (personalLedgerId) {
+  renderPersonalLedger(personalLedgerId);
+} else if (publicLedgerId) {
   renderPublicLedger(publicLedgerId);
 } else onAuthStateChanged(auth, async user => {
   if (manualSignInPending) return;
