@@ -7,3 +7,6 @@ Astha Somiti update notes
 - Bottom settings/logout bar made smaller.
 - Inline JavaScript syntax check was performed using Node.
 - Not tested on a real device or against Firebase/live data. Please retain previous ZIP and backups.
+\n\nMulti-committee account update (2026-12-06): each Firebase UID owns one separate committee. First sign-in asks for a committee name in an app-styled dialog and stores it as appSettings/{uid}.committeeName. Existing ledger data remains in the same UID document and is not migrated or overwritten. Sync preserves the committee name. Existing accounts without this metadata are asked once.\n
+
+নতুন আপডেট: জমার হিসাব মডিউল (DP001, DP002...), জমার লক্ষ্যমাত্রা ও এন্ট্রি হিসাব, এবং একক শেয়ার লিংক। একই লিংকে DP আইডি দিলে জমার হিসাব, AS আইডি দিলে গ্রাহকের কিস্তির হিসাব দেখায়। Firestore-এর publicDepositLedgers রুলস Firebase Console-এ Publish করতে হবে।
