@@ -1,4 +1,4 @@
-const CACHE_NAME = 'astha-somiti-v20-mobile-polish';
+const CACHE_NAME = 'astha-somiti-v19-deposit-floating';
 const APP_SHELL_URL = new URL('./', self.registration.scope).href;
 
 self.addEventListener('install', event => {
