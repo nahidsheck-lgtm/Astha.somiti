@@ -1,0 +1,17 @@
+Astha Somiti update notes
+- Original files preserved from the provided Astha Somiti Complete Updated ZIP.
+- Customer list weekly status markers/badges made smaller.
+- Expanded customer info panel made compact and includes most recent payment date with date-edit action.
+- Long-press customer row opens the existing customer edit modal (name, phone and loan correction section).
+- Cash account detail: opening amount label is now “আমার টাকা”, long press edits the opening amount; withdrawal label/button wording is “খরচ”; deposit button wording “জমা নিছি”.
+- Bottom settings/logout bar made smaller.
+- Inline JavaScript syntax check was performed using Node.
+- Not tested on a real device or against Firebase/live data. Please retain previous ZIP and backups.
+\n\nMulti-committee account update (2026-12-06): each Firebase UID owns one separate committee. First sign-in asks for a committee name in an app-styled dialog and stores it as appSettings/{uid}.committeeName. Existing ledger data remains in the same UID document and is not migrated or overwritten. Sync preserves the committee name. Existing accounts without this metadata are asked once.\n
+২০২৬-১২-০৬ আপডেট
+- আলাদা জমার অ্যাকাউন্ট যুক্ত হয়েছে; আইডি DP001, DP002...।
+- জমার হিসাবের জন্য আলাদা ট্যাব এবং অ্যাপের নিজস্ব জমা-এন্ট্রি পপ-আপ যুক্ত হয়েছে।
+- একই পাবলিক শেয়ার লিংকে DP আইডি দিলে জমার হিসাব এবং AS আইডি দিলে গ্রাহকের কিস্তির হিসাব দেখা যাবে।
+- Firestore Rules-এ publicDepositLedgers-এর read/write owner permissions যুক্ত হয়েছে।
+- ছয়টি নেভিগেশন আইকনের মাপ এক করা হয়েছে; হালকা floating shadow এবং সবসময় গাঢ় লেবেল রাখা হয়েছে।
+- Service worker cache version আপডেট করা হয়েছে।
