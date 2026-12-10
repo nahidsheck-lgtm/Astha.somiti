@@ -438,7 +438,7 @@ header .head .logo img{width:100%!important;height:100%!important;object-fit:con
 <style id="astha-five-3d-menu-logos">
 #app>nav.astha-five-nav{
   display:grid!important;
-  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
   gap:5px!important;
   width:100%!important;
   padding:8px 3px!important;
@@ -1078,10 +1078,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return `<div class="customer compact-customer" data-customer="${id}" role="group">
     <div class="cust-avatar-wrap"><div class="weeks-count-badge" title="${bn(weeksElapsed)} সপ্তাহ পার হয়েছে">${bn(weeksElapsed)} সপ্তাহ</div><button class="cust-avatar customer-photo-slot" type="button" title="প্রোফাইল ছবি যোগ বা পরিবর্তন করুন" aria-label="প্রোফাইল ছবি যোগ করুন" onclick="event.stopPropagation();editCustomer('${id}')">${c.photo?`<img class="customer-photo-mini" src="${c.photo}" alt="গ্রাহকের ছবি">`:'＋'}</button></div><div class="cust-main"><button class="customer-id-label id-tap" type="button" aria-label="${safe(c.loginId)}-এর লোনের তথ্য দেখুন" onclick="event.stopPropagation();toggleCustomerInfo('${id}')">${safe(c.loginId)}</button><b>${safe(c.name)}</b><small class="customer-phone">${safe(c.phone)}</small></div><div class="customer-info-panel" id="customerInfo_${c.id}" hidden><div>💰 <b>লোনের পরিমাণ:</b> ${money(c.given)}</div><div>📅 <b>মেয়াদ:</b> ${bn(c.weeks||12)} সপ্তাহ</div><div>💵 <b>জমা:</b> ${money(t.paid)}</div><div>🗓️ <b>শেষ সপ্তাহের তারিখ:</b> ${lastWeekDate}</div><div class="latest-payment-date" style="grid-column:1/-1">🗓️ <b>যেদিন টাকা নিয়েছেন:</b> ${c.payments?.length?esc(c.payments[c.payments.length-1].date||'তারিখ নেই'):'এখনো জমা নেই'} ${c.payments?.length?`<button type="button" class="payment-date-edit" onclick="event.stopPropagation();editLatestPaymentDate('${id}')">✎ তারিখ এডিট</button>`:''}</div></div>
     <div class="cust-values"><button class="due-tap" type="button" aria-label="নতুন জমা" onclick="event.stopPropagation();toggleQuickDeposit('${id}')">${money(t.due)}</button><span class="muted">বাকি</span></div>
-    <div class="cust-open customer-row-actions" aria-label="গ্রাহকের হিসাবের শর্টকাট">
-     <button type="button" class="schedule-tap shortcut-3d" title="সাপ্তাহিক কিস্তির সময়সূচি" aria-label="সাপ্তাহিক কিস্তির সময়সূচি" onclick="event.stopPropagation();openCustomerSchedule('${id}')">▤</button>
-     <button type="button" class="payment-history-clipboard" title="জমার তারিখ ও টাকার ইতিহাস" aria-label="জমার ইতিহাস" onclick="event.stopPropagation();openPaymentHistory('${id}')">📋</button>
-    </div>
+    <div class="cust-open"><button class="schedule-tap" type="button" aria-label="সাপ্তাহিক কিস্তির সময়সূচি" onclick="event.stopPropagation();openCustomerSchedule('${id}')">▤</button></div>
     <div class="quick-deposit-inline" id="quickDeposit_${id}" style="display:none">
      <div><label for="quickDate_${id}">তারিখ (দিন/মাস/বছর)</label><input type="text" id="quickDate_${id}" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" aria-label="তারিখ দিন মাস বছর" value="${new Date().toLocaleDateString('en-GB')}"></div>
      <div><label for="quickAmount_${id}">টাকার পরিমাণ (৳)</label><input type="number" min="1" id="quickAmount_${id}" placeholder="${Number(c.installment||0)}"></div>
@@ -1413,6 +1410,25 @@ body{padding-bottom:58px!important}
 
 
 
+
+<style id="astha-user-marked-area-fix">
+/* Deposit icon: match the size and visual weight of the other five menu icons. */
+#app>nav.astha-five-nav #tabDeposit .nav-logo,
+#app>nav.no-print #tabDeposit .nav-logo{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;
+  font-size:40px!important;line-height:1!important;transform:scale(1.12);
+  filter:drop-shadow(0 3px 2px rgba(0,0,0,.32))!important;
+}
+/* Remove only the marked extras in customer rows. Keep weekly status text and clipboard. */
+#customerList .customer-id-label::after{content:none!important;display:none!important}
+#customerList .compact-customer .weeks-count-badge{display:none!important}
+#customerList .compact-customer .loan-history-shortcut,
+#customerList .compact-customer .list-loan-icon{display:none!important}
+#customerList .compact-customer .weekly-status-label{display:block!important}
+#customerList .compact-customer .cust-open .schedule-tap{display:inline-flex!important}
+</style>
+
 </body></html>`;
   const frame=document.createElement('iframe');
   frame.setAttribute('title','জমার রসিদ প্রিন্ট');
@@ -1644,9 +1660,9 @@ document.addEventListener('DOMContentLoaded', async ()=>{
 }
 #customerList .compact-customer .quick-deposit-inline button{min-height:36px!important;height:36px!important;padding:5px 10px!important;font-size:12px!important;border-radius:7px!important}
 /* Keep the five primary dashboard navigation buttons on one row on every screen. */
-#app>nav.no-print{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px!important;overflow:visible!important}
+#app>nav.no-print{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important;overflow:visible!important}
 #app>nav.no-print button{min-width:0!important;width:100%!important;flex:none!important;white-space:normal!important;padding:8px 3px!important;font-size:11px!important}
-@media(max-width:600px){#app>nav.no-print{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:5px!important}#app>nav.no-print button{min-height:42px!important;padding:7px 2px!important;font-size:10px!important}}
+@media(max-width:600px){#app>nav.no-print{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important}#app>nav.no-print button{min-height:42px!important;padding:7px 2px!important;font-size:10px!important}}
 </style>
 
 
@@ -2572,23 +2588,24 @@ header .head .logo img{width:100%!important;height:100%!important;object-fit:con
 @media(max-width:420px){.deposit-account-actions{gap:6px}.deposit-account-actions button{min-width:0;font-size:13px;padding:8px 6px}.deposit-history-row .deposit-account-actions{width:100%;flex:1 1 100%}}
 </style>
 
-<style id="astha-deposit-logo-and-customer-row-cleanup">
-/* Deposit icon: visually match the other five navigation logos. */
-#app>nav.astha-five-nav>#tabDeposit .nav-logo{
-  display:grid!important;place-items:center!important;
-  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
-  font-size:40px!important;line-height:1!important;flex:0 0 44px!important;
-  background:transparent!important;border:0!important;border-radius:0!important;
-  padding:0!important;box-shadow:none!important;
-  filter:drop-shadow(1px 3px 2px #0004)!important;
+<style id="astha-user-marked-area-fix">
+/* Deposit icon: match the size and visual weight of the other five menu icons. */
+#app>nav.astha-five-nav #tabDeposit .nav-logo,
+#app>nav.no-print #tabDeposit .nav-logo{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;
+  font-size:40px!important;line-height:1!important;transform:scale(1.12);
+  filter:drop-shadow(0 3px 2px rgba(0,0,0,.32))!important;
 }
-/* Remove the three repeated schedule/ledger shortcut cells from customer rows. */
-#customerList .compact-customer{
-  grid-template-columns:42px minmax(0,1fr) auto!important;
-}
-#customerList .compact-customer .cust-open,
-#customerList .compact-customer .schedule-tap{display:none!important}
+/* Remove only the marked extras in customer rows. Keep weekly status text and clipboard. */
+#customerList .customer-id-label::after{content:none!important;display:none!important}
+#customerList .compact-customer .weeks-count-badge{display:none!important}
+#customerList .compact-customer .loan-history-shortcut,
+#customerList .compact-customer .list-loan-icon{display:none!important}
+#customerList .compact-customer .weekly-status-label{display:block!important}
+#customerList .compact-customer .cust-open .schedule-tap{display:inline-flex!important}
 </style>
+
 </body>
 </html>
 
@@ -2700,12 +2717,3 @@ header .head .logo img{width:100%!important;height:100%!important;object-fit:con
  const oldEdit=window.editCustomer; if(typeof oldEdit==='function')window.editCustomer=function(id){oldEdit.apply(this,arguments);const box=$('asthaCustomerEditModal');if(box){const p=box.querySelector('#aeProfilePreview')?.parentElement;if(p&&!p.querySelector('.photo-size-note')){const note=document.createElement('small');note.className='photo-size-note';note.style.cssText='display:block;color:#64748b;font-size:11px;margin-top:6px';note.textContent='ছবি স্বয়ংক্রিয়ভাবে সংকুচিত হয়ে সর্বোচ্চ ১০০ KB আকারে সংরক্ষিত হবে।';p.appendChild(note)}}};
 })();
 </script>
-
-<style id="astha-restore-week-and-two-customer-actions">
-#customerList .compact-customer .cust-avatar-wrap{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important}
-#customerList .compact-customer .weeks-count-badge{display:block!important;visibility:visible!important;white-space:nowrap!important}
-#customerList .compact-customer .customer-row-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:5px!important;width:auto!important;min-width:54px!important;flex:0 0 auto!important;margin-left:0!important;border:0!important;padding:0!important}
-#customerList .compact-customer .schedule-tap.shortcut-3d{display:inline-flex!important;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;padding:0!important;background:#fff!important;border:0!important;box-shadow:none!important;color:#a64b62!important;font-size:17px!important}
-#customerList .compact-customer .payment-history-clipboard{display:inline-flex!important;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;padding:0!important;align-items:center!important;justify-content:center!important;background:#fff!important;border:0!important;box-shadow:none!important;font-size:19px!important;line-height:1!important}
-@media(max-width:390px){#customerList .compact-customer{grid-template-columns:43px minmax(0,1fr) auto 56px!important}}
-</style>
