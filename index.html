@@ -1078,7 +1078,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return `<div class="customer compact-customer" data-customer="${id}" role="group">
     <div class="cust-avatar-wrap"><div class="weeks-count-badge" title="${bn(weeksElapsed)} সপ্তাহ পার হয়েছে">${bn(weeksElapsed)} সপ্তাহ</div><button class="cust-avatar customer-photo-slot" type="button" title="প্রোফাইল ছবি যোগ বা পরিবর্তন করুন" aria-label="প্রোফাইল ছবি যোগ করুন" onclick="event.stopPropagation();editCustomer('${id}')">${c.photo?`<img class="customer-photo-mini" src="${c.photo}" alt="গ্রাহকের ছবি">`:'＋'}</button></div><div class="cust-main"><button class="customer-id-label id-tap" type="button" aria-label="${safe(c.loginId)}-এর লোনের তথ্য দেখুন" onclick="event.stopPropagation();toggleCustomerInfo('${id}')">${safe(c.loginId)}</button><b>${safe(c.name)}</b><small class="customer-phone">${safe(c.phone)}</small></div><div class="customer-info-panel" id="customerInfo_${c.id}" hidden><div>💰 <b>লোনের পরিমাণ:</b> ${money(c.given)}</div><div>📅 <b>মেয়াদ:</b> ${bn(c.weeks||12)} সপ্তাহ</div><div>💵 <b>জমা:</b> ${money(t.paid)}</div><div>🗓️ <b>শেষ সপ্তাহের তারিখ:</b> ${lastWeekDate}</div><div class="latest-payment-date" style="grid-column:1/-1">🗓️ <b>যেদিন টাকা নিয়েছেন:</b> ${c.payments?.length?esc(c.payments[c.payments.length-1].date||'তারিখ নেই'):'এখনো জমা নেই'} ${c.payments?.length?`<button type="button" class="payment-date-edit" onclick="event.stopPropagation();editLatestPaymentDate('${id}')">✎ তারিখ এডিট</button>`:''}</div></div>
     <div class="cust-values"><button class="due-tap" type="button" aria-label="নতুন জমা" onclick="event.stopPropagation();toggleQuickDeposit('${id}')">${money(t.due)}</button><span class="muted">বাকি</span></div>
-    <div class="cust-open"><button class="schedule-tap" type="button" aria-label="সাপ্তাহিক কিস্তির সময়সূচি" onclick="event.stopPropagation();openCustomerSchedule('${id}')">▤</button></div>
     <div class="quick-deposit-inline" id="quickDeposit_${id}" style="display:none">
      <div><label for="quickDate_${id}">তারিখ (দিন/মাস/বছর)</label><input type="text" id="quickDate_${id}" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" aria-label="তারিখ দিন মাস বছর" value="${new Date().toLocaleDateString('en-GB')}"></div>
      <div><label for="quickAmount_${id}">টাকার পরিমাণ (৳)</label><input type="number" min="1" id="quickAmount_${id}" placeholder="${Number(c.installment||0)}"></div>
@@ -2567,6 +2566,24 @@ header .head .logo img{width:100%!important;height:100%!important;object-fit:con
 .deposit-history-row .deposit-account-actions{width:auto;flex:0 1 auto}
 .deposit-history-row .deposit-account-actions button{min-width:65px}
 @media(max-width:420px){.deposit-account-actions{gap:6px}.deposit-account-actions button{min-width:0;font-size:13px;padding:8px 6px}.deposit-history-row .deposit-account-actions{width:100%;flex:1 1 100%}}
+</style>
+
+<style id="astha-deposit-logo-and-customer-row-cleanup">
+/* Deposit icon: visually match the other five navigation logos. */
+#app>nav.astha-five-nav>#tabDeposit .nav-logo{
+  display:grid!important;place-items:center!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  font-size:40px!important;line-height:1!important;flex:0 0 44px!important;
+  background:transparent!important;border:0!important;border-radius:0!important;
+  padding:0!important;box-shadow:none!important;
+  filter:drop-shadow(1px 3px 2px #0004)!important;
+}
+/* Remove the three repeated schedule/ledger shortcut cells from customer rows. */
+#customerList .compact-customer{
+  grid-template-columns:42px minmax(0,1fr) auto!important;
+}
+#customerList .compact-customer .cust-open,
+#customerList .compact-customer .schedule-tap{display:none!important}
 </style>
 </body>
 </html>
