@@ -35,6 +35,7 @@ jobs:
           java-version: '17'
 
       - name: Prepare stable Android debug signing key
+        id: signing
         env:
           ASTHA_DEBUG_KEYSTORE_BASE64: ${{ secrets.ASTHA_DEBUG_KEYSTORE_BASE64 }}
         run: |
@@ -45,6 +46,7 @@ jobs:
           else
             keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Astha Somiti Debug,O=Astha Somiti,C=BD"
             base64 -w 0 "$HOME/.android/debug.keystore" > "$RUNNER_TEMP/astha-debug-keystore-base64.txt"
+            echo "setup_needed=true" >> "$GITHUB_OUTPUT"
             echo "First build: a one-time signing-key setup file will be uploaded as an artifact."
           fi
           echo "=== SIGNING KEY FINGERPRINTS ==="
@@ -115,7 +117,7 @@ jobs:
           retention-days: 14
 
       - name: Upload one-time signing key setup file
-        if: ${{ !secrets.ASTHA_DEBUG_KEYSTORE_BASE64 }}
+        if: ${{ steps.signing.outputs.setup_needed == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: Astha-Somiti-signing-key-setup
