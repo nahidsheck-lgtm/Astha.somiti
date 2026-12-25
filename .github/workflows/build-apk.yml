@@ -39,8 +39,8 @@ jobs:
           mkdir -p www
           cp index.html firebase-app.js firebase-config.js manifest.webmanifest sw.js icon-192.png icon-512.png icon.svg www/
           npm init -y
-          npm install --save-exact @capacitor/core@6 @capacitor/android@6
-          npm install --save-dev --save-exact @capacitor/cli@6
+          npm install --save-exact @capacitor/core@6 @capacitor/android@6 @codetrix-studio/capacitor-google-auth@3.4.0
+          npm install --save-dev --save-exact @capacitor/cli@6 esbuild
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.asthasomiti.app",
@@ -49,6 +49,13 @@ jobs:
             "bundledWebRuntime": false,
             "server": {
               "androidScheme": "https"
+            },
+            "plugins": {
+              "GoogleAuth": {
+                "scopes": ["profile", "email"],
+                "serverClientId": "100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com",
+                "forceCodeForRefreshToken": true
+              }
             }
           }
           EOF
@@ -74,6 +81,8 @@ jobs:
             convert icon-512.png -resize ${size}x${size} "$dir/ic_launcher_foreground.png"
           done
           npx cap sync android
+          # Bundle the native Google Auth bridge while leaving Firebase CDN modules external.
+          npx esbuild firebase-app.js --bundle --format=esm --outfile=www/firebase-app.bundle.js --external:https://*
 
       - name: Build debug APK
         run: |
