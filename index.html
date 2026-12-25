@@ -2717,3 +2717,14 @@ header .head .logo img{width:100%!important;height:100%!important;object-fit:con
  const oldEdit=window.editCustomer; if(typeof oldEdit==='function')window.editCustomer=function(id){oldEdit.apply(this,arguments);const box=$('asthaCustomerEditModal');if(box){const p=box.querySelector('#aeProfilePreview')?.parentElement;if(p&&!p.querySelector('.photo-size-note')){const note=document.createElement('small');note.className='photo-size-note';note.style.cssText='display:block;color:#64748b;font-size:11px;margin-top:6px';note.textContent='ছবি স্বয়ংক্রিয়ভাবে সংকুচিত হয়ে সর্বোচ্চ ১০০ KB আকারে সংরক্ষিত হবে।';p.appendChild(note)}}};
 })();
 </script>
+
+
+<style id="astha-compact-startup-splash">
+/* Keep the startup mark proportionate and reduce the splash screen footprint. */
+.auth-splash{padding:16px}
+.auth-splash-card{width:min(100%,360px);padding:22px 18px;border-radius:20px}
+.auth-splash-logo{width:76px;height:76px;margin:0 auto 10px}
+.auth-splash-card h1{font-size:21px}
+.auth-splash-card p{font-size:13px;margin:7px 0 13px}
+.auth-splash-spinner{width:25px;height:25px;border-width:3px}
+</style>
