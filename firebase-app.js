@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {
-  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithCredential,
   getRedirectResult, onAuthStateChanged, setPersistence, browserLocalPersistence,
   signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   sendPasswordResetEmail, updateProfile, updatePassword, verifyBeforeUpdateEmail,
@@ -10,6 +10,8 @@ import {
   getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
+import { Capacitor } from '@capacitor/core';
+import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -297,17 +299,20 @@ window.googleSignIn = async function () {
     await setPersistence(auth, browserLocalPersistence);
     manualSignInPending = true;
     status('Google লগইন খুলছে…');
-    try {
-      const result = await signInWithPopup(auth, provider);
+    if (Capacitor.isNativePlatform()) {
+      // Android uses the native Google account chooser, then exchanges its ID token with Firebase.
+      const googleUser = await GoogleAuth.signIn();
+      const idToken = googleUser?.authentication?.idToken;
+      if (!idToken) throw new Error('Google থেকে ID token পাওয়া যায়নি। Firebase Web Client ID ও Android SHA-1 যাচাই করুন।');
+      const credential = GoogleAuthProvider.credential(idToken);
+      const result = await signInWithCredential(auth, credential);
       await openUserData(result.user);
       manualSignInPending = false;
-    } catch (popupError) {
-      if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(popupError.code)) {
-        await signInWithRedirect(auth, provider);
-        return;
-      }
-      throw popupError;
+      return;
     }
+    const result = await signInWithPopup(auth, provider);
+    await openUserData(result.user);
+    manualSignInPending = false;
   } catch (error) {
     manualSignInPending = false;
     console.error(error);
@@ -326,6 +331,7 @@ window.asthaLogout = async function () {
     openingUid = null;
     applyingCloud = false;
     localDirty = false;
+    if (Capacitor.isNativePlatform()) await GoogleAuth.signOut().catch(() => {});
     await signOut(auth);
     window.clearAsthaSessionData?.();
     document.getElementById('app')?.classList.add('hidden');
