@@ -317,7 +317,10 @@ window.googleSignIn = async function () {
       await socialLoginReady;
       const googleResponse = await SocialLogin.login({
         provider: 'google',
-        options: {}
+        options: {
+          // Always allow the standard account picker, including accounts not yet authorized.
+          filterByAuthorizedAccounts: false
+        }
       });
       const idToken = googleResponse?.result?.idToken;
       if (!idToken) throw new Error('Google থেকে ID token পাওয়া যায়নি। Google OAuth Web Client ID ও Android SHA-1 যাচাই করুন।');
