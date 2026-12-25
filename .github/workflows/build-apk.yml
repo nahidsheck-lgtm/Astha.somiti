@@ -39,7 +39,7 @@ jobs:
           mkdir -p www
           cp index.html firebase-app.js firebase-config.js manifest.webmanifest sw.js icon-192.png icon-512.png icon.svg www/
           npm init -y
-          npm install --save-exact @capacitor/core@6 @capacitor/android@6 @codetrix-studio/capacitor-google-auth@3.4.0
+          npm install --save-exact @capacitor/core@6 @capacitor/android@6 @codetrix-studio/capacitor-google-auth@3.4.0-rc.4
           npm install --save-dev --save-exact @capacitor/cli@6 esbuild
           cat > capacitor.config.json <<'EOF'
           {
