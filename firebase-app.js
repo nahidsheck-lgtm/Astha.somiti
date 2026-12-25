@@ -10,7 +10,7 @@ import {
   getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
-import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
+import { SocialLogin } from '@capgo/capacitor-social-login';
 import { Capacitor } from '@capacitor/core';
 
 
@@ -18,20 +18,17 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const firestore = getFirestore(app);
 
-// The plugin reads Android OAuth settings from capacitor.config.json.
-// initialize() is only for the web implementation. Calling it on Android
-// can override native configuration in plugin 3.4.0-rc.4.
-if (Capacitor.isNativePlatform()) {
-  // Initialize the native plugin without overriding its Android client ID
-  // from capacitor.config.json. This is required by plugin 3.4.0-rc.4.
-  GoogleAuth.initialize({});
-} else {
-  GoogleAuth.initialize({
-    clientId: '100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com',
-    scopes: ['profile', 'email'],
-    grantOfflineAccess: true
-  });
-}
+// Capgo Social Login uses Google's Credential Manager on Android.
+// Initialize once at app startup. Online mode returns an ID token for Firebase.
+const socialLoginReady = Capacitor.isNativePlatform()
+  ? SocialLogin.initialize({
+      google: {
+        webClientId: '100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com',
+        mode: 'online',
+        skipAuthOnlyAuthorizationAfterSignIn: true
+      }
+    })
+  : Promise.resolve();
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
 
@@ -316,10 +313,14 @@ window.googleSignIn = async function () {
     manualSignInPending = true;
     status('Google লগইন খুলছে…');
     if (Capacitor.isNativePlatform()) {
-      // Android uses the native Google account chooser, then exchanges its ID token with Firebase.
-      const googleUser = await GoogleAuth.signIn();
-      const idToken = googleUser?.authentication?.idToken;
-      if (!idToken) throw new Error('Google থেকে ID token পাওয়া যায়নি। Firebase Web Client ID ও Android SHA-1 যাচাই করুন।');
+      // Android uses Google's Credential Manager, then exchanges its ID token with Firebase.
+      await socialLoginReady;
+      const googleResponse = await SocialLogin.login({
+        provider: 'google',
+        options: {}
+      });
+      const idToken = googleResponse?.result?.idToken;
+      if (!idToken) throw new Error('Google থেকে ID token পাওয়া যায়নি। Google OAuth Web Client ID ও Android SHA-1 যাচাই করুন।');
       const credential = GoogleAuthProvider.credential(idToken);
       const result = await signInWithCredential(auth, credential);
       await openUserData(result.user);
@@ -347,7 +348,7 @@ window.asthaLogout = async function () {
     openingUid = null;
     applyingCloud = false;
     localDirty = false;
-    if (Capacitor.isNativePlatform()) await GoogleAuth.signOut().catch(() => {});
+    if (Capacitor.isNativePlatform()) await SocialLogin.logout({ provider: 'google' }).catch(() => {});
     await signOut(auth);
     window.clearAsthaSessionData?.();
     document.getElementById('app')?.classList.add('hidden');
