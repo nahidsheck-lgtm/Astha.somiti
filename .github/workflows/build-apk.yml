@@ -81,9 +81,9 @@ jobs:
             convert icon-512.png -resize ${size}x${size} "$dir/ic_launcher_round.png"
             convert icon-512.png -resize ${size}x${size} "$dir/ic_launcher_foreground.png"
           done
-          npx cap sync android
-          # Bundle the native Google Auth bridge while leaving Firebase CDN modules external.
+          # Bundle the native Google Auth bridge before Capacitor copies web assets.
           npx esbuild firebase-app.js --bundle --format=esm --outfile=www/firebase-app.bundle.js --external:https://*
+          npx cap sync android
 
       - name: Build debug APK
         run: |
