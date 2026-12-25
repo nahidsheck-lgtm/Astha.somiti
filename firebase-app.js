@@ -16,6 +16,15 @@ import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const firestore = getFirestore(app);
+
+// Initialize the native Google sign-in client before the user taps the login button.
+if (Capacitor.isNativePlatform()) {
+  try {
+    GoogleAuth.initialize();
+  } catch (error) {
+    console.error('Google Auth initialization failed:', error);
+  }
+}
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
 
