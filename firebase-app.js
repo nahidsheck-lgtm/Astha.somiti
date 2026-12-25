@@ -323,9 +323,7 @@ window.googleSignIn = async function () {
     if (Capacitor.isNativePlatform()) {
       // Android uses Google's legacy native account chooser, then exchanges its credential with Firebase.
       await socialLoginReady;
-      const googleResponse = await capacitorGoogleAuth.signIn(AuthProvider.GOOGLE, {
-        androidFlow: 'legacy'
-      });
+      const googleResponse = await capacitorGoogleAuth.signIn(AuthProvider.GOOGLE);
       const idToken = googleResponse?.credential?.idToken;
       const accessToken = googleResponse?.credential?.accessToken;
       if (!idToken && !accessToken) throw new Error('Google থেকে ID token বা access token পাওয়া যায়নি। OAuth Client ID ও Android SHA-1 যাচাই করুন।');
