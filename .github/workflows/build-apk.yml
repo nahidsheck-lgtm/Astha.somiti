@@ -26,13 +26,13 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Restore stable Android signing key
         uses: actions/cache@v4
@@ -64,8 +64,8 @@ jobs:
           mkdir -p www
           cp index.html firebase-app.js firebase-config.js manifest.webmanifest sw.js icon-192.png icon-512.png icon.svg www/
           npm init -y
-          npm install --save-exact @capacitor/core@6 @capacitor/android@6 @codetrix-studio/capacitor-google-auth@3.4.0-rc.4
-          npm install --save-dev --save-exact @capacitor/cli@6 esbuild
+          npm install --save-exact @capacitor/core@8 @capacitor/android@8 @capgo/capacitor-social-login@8
+          npm install --save-dev --save-exact @capacitor/cli@8 esbuild
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.asthasomiti.app",
@@ -76,11 +76,10 @@ jobs:
               "androidScheme": "https"
             },
             "plugins": {
-              "GoogleAuth": {
-                "scopes": ["profile", "email"],
-                "clientId": "100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com",
-                "serverClientId": "100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com",
-                "forceCodeForRefreshToken": true
+              "SocialLogin": {
+                "providers": {
+                  "google": true
+                }
               }
             }
           }
