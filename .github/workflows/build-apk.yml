@@ -53,6 +53,26 @@ jobs:
           }
           EOF
           npx cap add android
+          # Apply the repository's original Astha Somiti logo to Android launcher icons.
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          find android/app/src/main/res -maxdepth 1 -type d -name 'mipmap-*' | while read dir; do
+            if [[ "$dir" == *"anydpi"* ]]; then
+              continue
+            fi
+            density="${dir##*-}"
+            case "$density" in
+              mdpi) size=48 ;;
+              hdpi) size=72 ;;
+              xhdpi) size=96 ;;
+              xxhdpi) size=144 ;;
+              xxxhdpi) size=192 ;;
+              *) continue ;;
+            esac
+            convert icon-512.png -resize ${size}x${size} "$dir/ic_launcher.png"
+            convert icon-512.png -resize ${size}x${size} "$dir/ic_launcher_round.png"
+            convert icon-512.png -resize ${size}x${size} "$dir/ic_launcher_foreground.png"
+          done
           npx cap sync android
 
       - name: Build debug APK
