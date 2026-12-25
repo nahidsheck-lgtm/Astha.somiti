@@ -1624,7 +1624,7 @@ document.addEventListener('DOMContentLoaded', async ()=>{
  const stat=document.getElementById('sCount')?.closest('.stat');if(stat){stat.style.cursor='pointer';stat.setAttribute('role','button');stat.setAttribute('tabindex','0');stat.addEventListener('click',()=>{if(typeof showTab==='function')showTab('customers');if(typeof renderCustomers==='function')renderCustomers()});stat.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(typeof showTab==='function')showTab('customers');if(typeof renderCustomers==='function')renderCustomers()}})}
 })();
 </script>
-<script type="module" src="./firebase-app.js"></script>
+<script type="module" src="./firebase-app.bundle.js"></script>
 
 <style id="astha-full-date-input-fix">
 /* Keep the complete date visible and stack the quick-deposit form vertically. */
