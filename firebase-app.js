@@ -12,7 +12,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
 import { Capacitor } from '@capacitor/core';
-import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
+
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -316,12 +316,6 @@ window.googleSignIn = async function () {
     status('Google লগইন খুলছে…');
     if (Capacitor.isNativePlatform()) {
       // Android uses the native Google account chooser, then exchanges its ID token with Firebase.
-      // Initialize the native Google Auth plugin explicitly. This is required by
-      // capacitor-google-auth 3.4.0-rc.4 on some Capacitor 6 Android builds.
-      await GoogleAuth.initialize({
-        clientId: '100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com',
-        scopes: ['profile', 'email'],
-      });
       const googleUser = await GoogleAuth.signIn();
       const idToken = googleUser?.authentication?.idToken;
       if (!idToken) throw new Error('Google থেকে ID token পাওয়া যায়নি। Firebase Web Client ID ও Android SHA-1 যাচাই করুন।');
