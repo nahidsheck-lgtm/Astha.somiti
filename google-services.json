@@ -15,11 +15,43 @@
       },
       "oauth_client": [
         {
+          "client_id": "100416170589-a3qdfmddrusac0oh5f4mjbhp7flpjsko.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.asthasomiti.app",
+            "certificate_hash": "75183e4f41781144ac0de83a95763011af643884"
+          }
+        },
+        {
+          "client_id": "100416170589-biv63rhc0l2j2gvhmhmohgeqfjldlkk7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.asthasomiti.app",
+            "certificate_hash": "b20dfa02037af8727ad53ac498e570b434739e6c"
+          }
+        },
+        {
+          "client_id": "100416170589-ff942obq0ri2m0q6dhs5pb0q35gnm39s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.asthasomiti.app",
+            "certificate_hash": "31cb61634eb67bc14377ec21945b355c7e4c870e"
+          }
+        },
+        {
           "client_id": "100416170589-h5ju4befccljl2sujsf9rlk9gst1lqk4.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.asthasomiti.app",
             "certificate_hash": "b6a0c16b1a40324242f97304ad78afbf8ceff564"
+          }
+        },
+        {
+          "client_id": "100416170589-hl7lovs9jlr0cvhsob4pusasg4347r0i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.asthasomiti.app",
+            "certificate_hash": "9cb8f98f44222a92d115d318b0cd457bf3fd979f"
           }
         },
         {
