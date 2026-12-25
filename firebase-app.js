@@ -21,7 +21,11 @@ const firestore = getFirestore(app);
 // The plugin reads Android OAuth settings from capacitor.config.json.
 // initialize() is only for the web implementation. Calling it on Android
 // can override native configuration in plugin 3.4.0-rc.4.
-if (!Capacitor.isNativePlatform()) {
+if (Capacitor.isNativePlatform()) {
+  // Initialize the native plugin without overriding its Android client ID
+  // from capacitor.config.json. This is required by plugin 3.4.0-rc.4.
+  GoogleAuth.initialize({});
+} else {
   GoogleAuth.initialize({
     clientId: '100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com',
     scopes: ['profile', 'email'],
