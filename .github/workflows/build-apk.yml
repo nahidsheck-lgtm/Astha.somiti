@@ -86,6 +86,16 @@ jobs:
           }
           EOF
           npx cap add android
+          # Add Firebase's Android configuration and Google Services Gradle plugin.
+          cp google-services.json android/app/google-services.json
+          cat >> android/build.gradle <<'EOF'
+          buildscript {
+              dependencies {
+                  classpath 'com.google.gms:google-services:4.4.2'
+              }
+          }
+          EOF
+          printf "\\napply plugin: 'com.google.gms.google-services'\\n" >> android/app/build.gradle
           # Apply the repository's original Astha Somiti logo to Android launcher icons.
           sudo apt-get update
           sudo apt-get install -y imagemagick
