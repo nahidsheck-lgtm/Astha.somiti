@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "100416170589",
+    "firebase_url": "https://astha-somiti-d441b-default-rtdb.firebaseio.com",
+    "project_id": "astha-somiti-d441b",
+    "storage_bucket": "astha-somiti-d441b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:100416170589:android:9339d0fd14f758e3fd7bb4",
+        "android_client_info": {
+          "package_name": "com.asthasomiti.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "100416170589-h5ju4befccljl2sujsf9rlk9gst1lqk4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.asthasomiti.app",
+            "certificate_hash": "b6a0c16b1a40324242f97304ad78afbf8ceff564"
+          }
+        },
+        {
+          "client_id": "100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCsXgCOWG2PbdfIgVmTsETHWrowVz6GivE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
