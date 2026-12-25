@@ -17,17 +17,14 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const firestore = getFirestore(app);
 
-// Initialize the native Google sign-in client before the user taps the login button.
-if (Capacitor.isNativePlatform()) {
-  try {
-    GoogleAuth.initialize({
-      clientId: '100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com',
-      scopes: ['profile', 'email'],
-      grantOfflineAccess: true
-    });
-  } catch (error) {
-    console.error('Google Auth initialization failed:', error);
-  }
+// The Capacitor 6 Android plugin reads its native OAuth configuration
+// from capacitor.config.json. Initialize the JS client only on the web.
+if (!Capacitor.isNativePlatform()) {
+  GoogleAuth.initialize({
+    clientId: '100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com',
+    scopes: ['profile', 'email'],
+    grantOfflineAccess: true
+  });
 }
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
