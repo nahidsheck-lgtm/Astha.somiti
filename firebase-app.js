@@ -335,9 +335,19 @@ window.googleSignIn = async function () {
     manualSignInPending = false;
   } catch (error) {
     manualSignInPending = false;
-    console.error(error);
-    status('Google লগইন হয়নি: ' + (error.message || error));
-    alert('Google লগইন হয়নি: ' + (error.message || error));
+    console.error('[ASTHA_GOOGLE_LOGIN_DIAGNOSTIC]', error);
+    const diagnostic = [
+      'Google Login Diagnostic',
+      'Platform: ' + (Capacitor.getPlatform?.() || 'unknown'),
+      'Native: ' + String(Capacitor.isNativePlatform()),
+      'Error name: ' + (error?.name || 'unknown'),
+      'Error code: ' + (error?.code || error?.cause?.code || 'not provided'),
+      'Error message: ' + (error?.message || String(error)),
+      'Cause: ' + (error?.cause?.message || 'none'),
+      'Stack: ' + (error?.stack || 'not provided')
+    ].join('\\n');
+    status('Google লগইন হয়নি। বিস্তারিত দেখতে নিচের Diagnostic বার্তাটি দেখুন।');
+    alert(diagnostic);
     announceAuthReady(false);
   }
 };
