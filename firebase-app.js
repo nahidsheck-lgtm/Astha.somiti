@@ -17,9 +17,13 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const firestore = getFirestore(app);
 
-// The Capacitor 6 Android plugin reads its native OAuth configuration
-// from capacitor.config.json. Initialize the JS client only on the web.
-if (!Capacitor.isNativePlatform()) {
+// Initialize the native Google Sign-In client as well as the web client.
+// On Android, omitting clientId here lets the plugin use serverClientId from
+// capacitor.config.json. Without initialize(), signIn() can crash because
+// the native GoogleSignInClient remains null (plugin 3.4.0-rc.4).
+if (Capacitor.isNativePlatform()) {
+  GoogleAuth.initialize({});
+} else {
   GoogleAuth.initialize({
     clientId: '100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com',
     scopes: ['profile', 'email'],
