@@ -18,13 +18,10 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const firestore = getFirestore(app);
 
-// Initialize the native Google Sign-In client as well as the web client.
-// On Android, omitting clientId here lets the plugin use serverClientId from
-// capacitor.config.json. Without initialize(), signIn() can crash because
-// the native GoogleSignInClient remains null (plugin 3.4.0-rc.4).
-if (Capacitor.isNativePlatform()) {
-  GoogleAuth.initialize({});
-} else {
+// The plugin reads Android OAuth settings from capacitor.config.json.
+// initialize() is only for the web implementation. Calling it on Android
+// can override native configuration in plugin 3.4.0-rc.4.
+if (!Capacitor.isNativePlatform()) {
   GoogleAuth.initialize({
     clientId: '100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com',
     scopes: ['profile', 'email'],
