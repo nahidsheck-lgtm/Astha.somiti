@@ -1,0 +1,70 @@
+name: Build Astha Somiti APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - '*.js'
+      - '*.json'
+      - '*.webmanifest'
+      - '*.png'
+      - '*.svg'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Prepare Capacitor Android wrapper
+        run: |
+          mkdir -p www
+          cp index.html firebase-app.js firebase-config.js manifest.webmanifest sw.js icon-192.png icon-512.png icon.svg www/
+          npm init -y
+          npm install --save-exact @capacitor/core@6 @capacitor/android@6
+          npm install --save-dev --save-exact @capacitor/cli@6
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "org.asthasomiti.app",
+            "appName": "আস্থা সমিতি",
+            "webDir": "www",
+            "bundledWebRuntime": false,
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+          npx cap add android
+          npx cap sync android
+
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Astha-Somiti-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
