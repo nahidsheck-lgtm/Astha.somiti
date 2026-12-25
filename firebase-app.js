@@ -20,7 +20,11 @@ const firestore = getFirestore(app);
 // Initialize the native Google sign-in client before the user taps the login button.
 if (Capacitor.isNativePlatform()) {
   try {
-    GoogleAuth.initialize();
+    GoogleAuth.initialize({
+      clientId: '100416170589-igbsog624bs9thsoeiii26vkq69h53v4.apps.googleusercontent.com',
+      scopes: ['profile', 'email'],
+      grantOfflineAccess: true
+    });
   } catch (error) {
     console.error('Google Auth initialization failed:', error);
   }
