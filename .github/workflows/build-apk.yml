@@ -67,7 +67,7 @@ jobs:
       - name: Prepare Capacitor Android wrapper
         run: |
           mkdir -p www
-          cp index.html firebase-app.js firebase-config.js updater.js manifest.webmanifest sw.js icon-192.png icon-512.png icon.svg www/
+          cp index.html firebase-app.js firebase-config.js updater.js manifest.webmanifest sw.js icon-192.png icon-512.png www/
           npm init -y
           npm install --save-exact @capacitor/core@8 @capacitor/android@8 @capacitor/preferences@8 capacitor-auth-manager@3.2.2
           npm install --save-dev --save-exact @capacitor/cli@8 esbuild
