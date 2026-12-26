@@ -3,6 +3,7 @@ import { registerPlugin } from '@capacitor/core';
 const NativeUpdater = registerPlugin('AsthaUpdater');
 const NativeBackup = registerPlugin('AsthaBackup');
 window.downloadAsthaBackup = async function (options) {
+  if (!window.Capacitor?.isNativePlatform?.()) return null;
   return NativeBackup.save(options);
 };
 let availableUpdate = null;
