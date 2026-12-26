@@ -57,12 +57,20 @@ jobs:
             echo "$ASTHA_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
             echo "Using the saved Astha Somiti signing key."
           else
-            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Astha Somiti Debug,O=Astha Somiti,C=BD"
-            base64 -w 0 "$HOME/.android/debug.keystore" > "$RUNNER_TEMP/astha-debug-keystore-base64.txt"
-            echo "A new signing key was generated and will be saved in the GitHub Actions cache."
+            echo "::error::Stable signing key missing. Refusing to generate a different key because it would break Google Login and app updates."
+            exit 1
           fi
+          base64 -w 0 "$HOME/.android/debug.keystore" > "$RUNNER_TEMP/ASTHA_DEBUG_KEYSTORE_BASE64.txt"
           echo "=== SIGNING KEY FINGERPRINTS ==="
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:"
+
+      - name: Save signing key backup for repository owner
+        uses: actions/upload-artifact@v4
+        with:
+          name: astha-signing-key-backup
+          path: ${{ runner.temp }}/ASTHA_DEBUG_KEYSTORE_BASE64.txt
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Prepare Capacitor Android wrapper
         run: |
