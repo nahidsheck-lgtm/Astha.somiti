@@ -14,7 +14,7 @@ on:
       - '.github/workflows/build-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -85,6 +85,108 @@ jobs:
           }
           EOF
           npx cap add android
+
+          # Add the native APK updater. Android will ask the user to confirm installation.
+          mkdir -p android/app/src/main/java/com/asthasomiti/app
+          cat > android/app/src/main/java/com/asthasomiti/app/AsthaUpdaterPlugin.java <<'JAVA'
+          package com.asthasomiti.app;
+
+          import android.app.DownloadManager;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.IntentFilter;
+          import android.database.Cursor;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.provider.Settings;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.util.HashSet;
+          import java.util.Set;
+
+          @CapacitorPlugin(name = "AsthaUpdater")
+          public class AsthaUpdaterPlugin extends Plugin {
+              private final Set<Long> pending = new HashSet<>();
+              private BroadcastReceiver receiver;
+
+              @Override
+              public void load() {
+                  super.load();
+                  receiver = new BroadcastReceiver() {
+                      @Override public void onReceive(Context context, Intent intent) {
+                          long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                          if (!pending.remove(id)) return;
+                          DownloadManager dm = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
+                          Cursor cursor = dm.query(new DownloadManager.Query().setFilterById(id));
+                          if (cursor == null) return;
+                          try {
+                              if (cursor.moveToFirst() && cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL) {
+                                  Uri apk = dm.getUriForDownloadedFile(id);
+                                  Intent install = new Intent(Intent.ACTION_VIEW);
+                                  install.setDataAndType(apk, "application/vnd.android.package-archive");
+                                  install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                                  context.startActivity(install);
+                              }
+                          } finally { cursor.close(); }
+                      }
+                  };
+                  IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+                  if (Build.VERSION.SDK_INT >= 33) getContext().registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+                  else getContext().registerReceiver(receiver, filter);
+              }
+
+              @PluginMethod
+              public void install(PluginCall call) {
+                  String url = call.getString("url");
+                  if (url == null || !url.startsWith("https://")) {
+                      call.reject("নিরাপদ আপডেট লিংক পাওয়া যায়নি");
+                      return;
+                  }
+                  if (Build.VERSION.SDK_INT >= 26 && !getContext().getPackageManager().canRequestPackageInstalls()) {
+                      Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getContext().getPackageName()));
+                      settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      getContext().startActivity(settings);
+                      call.reject("এই অ্যাপকে APK ইনস্টল করার অনুমতি দিন, তারপর আবার আপডেট চাপুন");
+                      return;
+                  }
+                  try {
+                      DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+                      DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+                      request.setTitle("আস্থা সমিতি আপডেট");
+                      request.setDescription("নতুন সংস্করণ ডাউনলোড হচ্ছে");
+                      request.setMimeType("application/vnd.android.package-archive");
+                      request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                      request.setDestinationInExternalFilesDir(getContext(), Environment.DIRECTORY_DOWNLOADS, "astha-update.apk");
+                      long id = dm.enqueue(request);
+                      pending.add(id);
+                      JSObject result = new JSObject();
+                      result.put("downloadId", id);
+                      call.resolve(result);
+                  } catch (Exception e) {
+                      call.reject("আপডেট ডাউনলোড শুরু করা যায়নি: " + e.getMessage());
+                  }
+              }
+          }
+          JAVA
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />' android/app/src/main/AndroidManifest.xml
+          cat > android/app/src/main/java/com/asthasomiti/app/MainActivity.java <<'JAVA'
+          package com.asthasomiti.app;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+              @Override public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(AsthaUpdaterPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          JAVA
+          sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.0.$GITHUB_RUN_NUMBER\"/" android/app/build.gradle
           # Add Firebase's Android configuration and Google Services Gradle plugin.
           cp google-services.json android/app/google-services.json
           cat >> android/build.gradle <<'EOF'
@@ -116,7 +218,8 @@ jobs:
             convert icon-512.png -resize ${size}x${size} "$dir/ic_launcher_foreground.png"
           done
           # Bundle the native Google Auth bridge before Capacitor copies web assets.
-          npx esbuild firebase-app.js --bundle --format=esm --outfile=www/firebase-app.bundle.js --external:https://*\n          npx esbuild updater.js --bundle --format=esm --outfile=www/updater.bundle.js
+          npx esbuild firebase-app.js --bundle --format=esm --outfile=www/firebase-app.bundle.js --external:https://*
+          npx esbuild updater.js --bundle --format=esm --outfile=www/updater.bundle.js
           npx cap sync android
 
       - name: Build debug APK
@@ -125,6 +228,9 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
+      - name: Prepare release APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Astha-Somiti.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -132,6 +238,14 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish permanent APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Astha Somiti v1.0.${{ github.run_number }}
+          files: Astha-Somiti.apk
+          generate_release_notes: false
 
 
 # Trigger a fresh APK build with the updated Firebase configuration.
