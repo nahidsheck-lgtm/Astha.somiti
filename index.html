@@ -862,7 +862,7 @@ renderDetail=function(c){
   const cum=c.payments.slice(0,i+1).reduce((a,x)=>a+Number(x.amount||0),0);
   return `<tr><td>${bn(i+1)}</td><td>${esc(p.date)}</td><td>${money(p.amount)}</td><td>${money(cum)}</td><td>${money(Math.max(0,Number(c.total||0)-cum)+t.penalty)}</td><td class="no-print"><div class="notice-actions"><button class="secondary" onclick="editPayment('${c.id}',${i})">এডিট</button><button class="danger" onclick="deletePayment('${c.id}',${i})">জমা বাতিল</button><button style="background:#16a34a" onclick="sendNotice('${c.id}',${i},'whatsapp')">WhatsApp</button><button style="background:#2563eb" onclick="sendNotice('${c.id}',${i},'imo')">IMO</button><button style="background:#475569" onclick="sendNotice('${c.id}',${i},'sms')">SMS</button></div></td></tr>`;
  }).join('');
- el('detail').innerHTML=`<div class="row"><div><h2>${esc(c.loginId)} · ${esc(c.name)}</h2><div class="muted">${esc(c.phone)} · ${bn(c.weeks||12)} সপ্তাহের কিস্তি</div></div><button class="secondary no-print" onclick="editCustomer('${c.id}')">তথ্য এডিট</button><button class="danger no-print" onclick="deleteCustomer('${c.id}')">ডিলিট</button><button class="secondary no-print" onclick="renderCustomers()">তালিকায় ফিরুন</button></div><div class="grid" style="margin:14px 0"><div class="stat"><small>মোট ফেরত</small><strong>${money(c.total)}</strong></div><div class="stat"><small>মোট জমা</small><strong>${money(t.paid)}</strong></div><div class="stat"><small>মোট বাকি</small><strong>${money(t.due)}</strong></div><div class="stat"><small>জরিমানা</small><strong>${money(t.penalty||0)}</strong></div><div class="stat"><small>সাপ্তাহিক কিস্তি</small><strong>${money(c.installment)}</strong></div></div>${scheduleRows(c)}<div class="panel no-print" style="padding:12px;background:#fafafa"><h3>নতুন জমা</h3><div class="formgrid"><div><label>তারিখ</label><input id="payDate" type="date" value="${new Date().toISOString().slice(0,10)}"></div><div><label>জমার পরিমাণ (৳)</label><input id="payAmount" type="number" min="1" placeholder="${c.installment}"></div></div><div class="row" style="margin-top:12px"><button onclick="addPayment('${c.id}')">জমা সংরক্ষণ</button></div></div><h3>জমার হিসাব</h3><div class="tablewrap"><table><thead><tr><th>ক্রম</th><th>তারিখ</th><th>জমা</th><th>মোট জমা</th><th>বাকি</th><th class="no-print">কাজ</th></tr></thead><tbody>${rows||'<tr><td colspan="6">এখনো কোনো জমা নেই</td></tr>'}</tbody></table></div><div class="top-actions no-print"><button class="secondary" onclick="window.print()">প্রিন্ট / PDF</button><button onclick="printCustomerCard('${c.id}')">🧾 গ্রাহকের হিসাব কার্ড</button></div>`;
+ el('detail').innerHTML=`<div class="row"><div><h2>${esc(c.loginId)} · ${esc(c.name)}</h2><div class="muted">${esc(c.phone)} · ${bn(c.weeks||12)} সপ্তাহের কিস্তি</div></div><button class="secondary no-print" onclick="editCustomer('${c.id}')">তথ্য এডিট</button><button class="danger no-print" onclick="deleteCustomer('${c.id}')">ডিলিট</button><button class="secondary no-print" onclick="renderCustomers()">তালিকায় ফিরুন</button></div><div class="grid" style="margin:14px 0"><div class="stat"><small>মোট ফেরত</small><strong>${money(c.total)}</strong></div><div class="stat"><small>মোট জমা</small><strong>${money(t.paid)}</strong></div><div class="stat"><small>মোট বাকি</small><strong>${money(t.due)}</strong></div><div class="stat"><small>জরিমানা</small><strong>${money(t.penalty||0)}</strong></div><div class="stat"><small>সাপ্তাহিক কিস্তি</small><strong>${money(c.installment)}</strong></div></div>${scheduleRows(c)}<div class="panel no-print" style="padding:12px;background:#fafafa"><h3>নতুন জমা</h3><div class="formgrid"><div><label>তারিখ</label><input id="payDate" type="date" value="${new Date().toISOString().slice(0,10)}"></div><div><label>জমার পরিমাণ (৳)</label><input id="payAmount" type="number" min="1" placeholder="${c.installment}"></div></div><div class="row" style="margin-top:12px"><button onclick="addPayment('${c.id}')">জমা সংরক্ষণ</button></div></div><h3>জমার হিসাব</h3><div class="tablewrap payment-history-wrap"><table class="payment-history-table"><thead><tr><th>ক্রম</th><th>তারিখ</th><th>জমা</th><th>মোট জমা</th><th>বাকি</th><th class="no-print">কাজ</th></tr></thead><tbody>${rows||'<tr><td colspan="6">এখনো কোনো জমা নেই</td></tr>'}</tbody></table></div><div class="top-actions no-print"><button class="secondary" onclick="window.print()">প্রিন্ট / PDF</button><button onclick="printCustomerCard('${c.id}')">🧾 গ্রাহকের হিসাব কার্ড</button></div>`;
  bindFieldStates(el('detail'));
 };
 
@@ -1431,6 +1431,33 @@ body{padding-bottom:58px!important}
 #customerList .compact-customer .list-loan-icon{display:none!important}
 #customerList .compact-customer .weekly-status-label{display:block!important}
 #customerList .compact-customer .cust-open .schedule-tap{display:inline-flex!important}
+</style>
+
+
+<style id="astha-payment-history-mobile-cards-final">
+/* Keep the payment ledger readable on phones, while retaining the desktop table. */
+#detail .payment-history-wrap{width:100%;max-width:100%;overflow:visible;border:0;border-radius:0;background:transparent}
+#detail .payment-history-table{width:100%;min-width:0;border-collapse:separate;border-spacing:0 10px;table-layout:fixed}
+#detail .payment-history-table th{padding:9px 6px;font-size:11px;white-space:nowrap}
+#detail .payment-history-table td{padding:9px 7px;overflow-wrap:anywhere;vertical-align:middle}
+@media(max-width:600px){
+ #detail .payment-history-table{display:block}
+ #detail .payment-history-table thead{display:none}
+ #detail .payment-history-table tbody{display:grid;gap:11px}
+ #detail .payment-history-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;padding:9px 11px;background:#fff;border:1px solid #e2e8f0;border-radius:15px;box-shadow:0 3px 12px #0f172a0b;min-width:0}
+ #detail .payment-history-table tbody td{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;padding:8px 1px;border-bottom:1px solid #eef0f3;text-align:right;font-size:12px}
+ #detail .payment-history-table tbody td:before{content:attr(data-label);font-weight:700;color:#64748b;text-align:left}
+ #detail .payment-history-table tbody td:nth-child(1):before{content:"ক্রম"}
+ #detail .payment-history-table tbody td:nth-child(2):before{content:"তারিখ"}
+ #detail .payment-history-table tbody td:nth-child(3):before{content:"জমা"}
+ #detail .payment-history-table tbody td:nth-child(4):before{content:"মোট জমা"}
+ #detail .payment-history-table tbody td:nth-child(5):before{content:"বাকি"}
+ #detail .payment-history-table tbody td:nth-child(6){grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:7px;padding-top:11px;border:0}
+ #detail .payment-history-table tbody td:nth-child(6):before{content:"কাজ";width:100%}
+ #detail .payment-history-table tbody td:nth-child(6) button{flex:1 1 42%;min-width:0;min-height:39px;padding:7px 8px;font-size:11px;white-space:normal}
+ #detail .payment-history-table tbody td[colspan]{grid-column:1/-1;justify-content:center;border:0}
+ #detail .payment-history-table tbody td[colspan]:before{content:none}
+}
 </style>
 
 </body></html>`;
