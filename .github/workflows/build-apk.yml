@@ -16,6 +16,11 @@ on:
 permissions:
   contents: write
 
+# Never let two APK builds race while restoring/saving the signing-key cache.
+concurrency:
+  group: astha-somiti-apk-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -173,7 +178,7 @@ jobs:
               }
           }
           JAVA
-          sed -i '/<application/i\    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />' android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/i\\    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />' android/app/src/main/AndroidManifest.xml
           cat > android/app/src/main/java/com/asthasomiti/app/MainActivity.java <<'JAVA'
           package com.asthasomiti.app;
           import android.os.Bundle;
