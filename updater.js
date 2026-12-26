@@ -50,6 +50,26 @@ window.checkAsthaUpdate = async function () {
   }
 };
 
+// Automatically check for updates shortly after launch and periodically while the app is open.
+let asthaAutoUpdateStarted = false;
+function startAsthaAutoUpdateChecks() {
+  if (asthaAutoUpdateStarted) return;
+  asthaAutoUpdateStarted = true;
+  const runCheck = () => {
+    if (navigator.onLine && typeof window.checkAsthaUpdate === 'function') {
+      window.checkAsthaUpdate();
+    }
+  };
+  window.setTimeout(runCheck, 2500);
+  window.setInterval(runCheck, 6 * 60 * 60 * 1000);
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', startAsthaAutoUpdateChecks, { once: true });
+} else {
+  startAsthaAutoUpdateChecks();
+}
+window.addEventListener('online', () => window.setTimeout(startAsthaAutoUpdateChecks, 1000));
+
 window.installAsthaUpdate = async function () {
   if (!availableUpdate) return;
   setStatus('আপডেট ডাউনলোড শুরু হচ্ছে...');
