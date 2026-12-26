@@ -220,6 +220,7 @@ jobs:
           # Bundle the native Google Auth bridge before Capacitor copies web assets.
           npx esbuild firebase-app.js --bundle --format=esm --outfile=www/firebase-app.bundle.js --external:https://*
           npx esbuild updater.js --bundle --format=esm --outfile=www/updater.bundle.js
+          sed -i 's/__ASTHA_BUILD_VERSION__/1.0.'"$GITHUB_RUN_NUMBER"'/g' www/index.html
           npx cap sync android
 
       - name: Build debug APK
