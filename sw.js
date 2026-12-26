@@ -1,5 +1,7 @@
-const CACHE_NAME = 'astha-somiti-v20-compact-splash';
+// Astha Somiti live web updater with offline fallback.
+const CACHE_NAME = 'astha-somiti-live-v1';
 const APP_SHELL_URL = new URL('./', self.registration.scope).href;
+const LIVE_BASE_URL = 'https://nahidsheck-lgtm.github.io/Astha.somiti/';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -16,44 +18,61 @@ self.addEventListener('activate', event => {
   })());
 });
 
+function liveUrlFor(requestUrl) {
+  const request = new URL(requestUrl);
+  const scope = new URL(self.registration.scope);
+  if (request.origin !== scope.origin || !request.pathname.startsWith(scope.pathname)) return null;
+  const relativePath = request.pathname.slice(scope.pathname.length);
+  const target = new URL(relativePath || './', LIVE_BASE_URL);
+  target.search = request.search;
+  return target.href;
+}
+
+async function getLiveOrLocal(request, cache) {
+  const liveUrl = liveUrlFor(request.url);
+  if (liveUrl) {
+    try {
+      const liveResponse = await fetch(liveUrl, { cache: 'no-store', redirect: 'follow' });
+      const type = liveResponse.headers.get('content-type') || '';
+      const isNavigation = request.mode === 'navigate';
+      const valid = liveResponse.ok &&
+        (isNavigation ? /text\/html/i.test(type) : !/text\/html/i.test(type) || request.destination === 'document');
+      if (valid && (liveResponse.type === 'cors' || liveResponse.type === 'basic')) {
+        await cache.put(request, liveResponse.clone());
+        if (isNavigation) await cache.put(APP_SHELL_URL, liveResponse.clone());
+        return liveResponse;
+      }
+    } catch (error) {
+      // Continue to bundled app and cached copy when the live host is unavailable.
+    }
+  }
+
+  try {
+    const localResponse = await fetch(request, { cache: 'no-cache' });
+    if (localResponse && localResponse.ok && localResponse.type === 'basic') {
+      await cache.put(request, localResponse.clone());
+      if (request.mode === 'navigate') await cache.put(APP_SHELL_URL, localResponse.clone());
+    }
+    return localResponse;
+  } catch (error) {
+    const cached = await cache.match(request) ||
+      (request.mode === 'navigate' ? await cache.match(APP_SHELL_URL) : null);
+    return cached || Response.error();
+  }
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first navigation prevents an old cached HTML shell from breaking
-  // Firebase auth restoration after refresh. Cache is only an offline fallback.
-  if (request.mode === 'navigate') {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      try {
-        const response = await fetch(request, { cache: 'no-store' });
-        if (response && response.ok && response.type === 'basic') {
-          await cache.put(request, response.clone());
-          await cache.put(APP_SHELL_URL, response.clone());
-        }
-        return response;
-      } catch (error) {
-        const cached = await cache.match(request) || await cache.match(APP_SHELL_URL);
-        return cached || Response.error();
-      }
-    })());
-    return;
-  }
+  // Do not proxy Firebase, authentication, API, or other dynamic endpoints.
+  const path = url.pathname.toLowerCase();
+  if (/\/(identitytoolkit|securetoken|firestore|googleapis|api)\//.test(path)) return;
 
-  // Other same-origin assets also prefer the current network version.
   event.respondWith((async () => {
-    try {
-      const response = await fetch(request, { cache: 'no-cache' });
-      if (response && response.ok && response.type === 'basic') {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(request, response.clone());
-      }
-      return response;
-    } catch (error) {
-      const cached = await caches.match(request);
-      return cached || Response.error();
-    }
+    const cache = await caches.open(CACHE_NAME);
+    return getLiveOrLocal(request, cache);
   })());
 });
