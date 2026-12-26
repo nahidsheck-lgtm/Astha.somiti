@@ -62,7 +62,7 @@ jobs:
       - name: Prepare Capacitor Android wrapper
         run: |
           mkdir -p www
-          cp index.html firebase-app.js firebase-config.js manifest.webmanifest sw.js icon-192.png icon-512.png icon.svg www/
+          cp index.html firebase-app.js firebase-config.js updater.js manifest.webmanifest sw.js icon-192.png icon-512.png icon.svg www/
           npm init -y
           npm install --save-exact @capacitor/core@8 @capacitor/android@8 @capacitor/preferences@8 capacitor-auth-manager@3.2.2
           npm install --save-dev --save-exact @capacitor/cli@8 esbuild
@@ -116,7 +116,7 @@ jobs:
             convert icon-512.png -resize ${size}x${size} "$dir/ic_launcher_foreground.png"
           done
           # Bundle the native Google Auth bridge before Capacitor copies web assets.
-          npx esbuild firebase-app.js --bundle --format=esm --outfile=www/firebase-app.bundle.js --external:https://*
+          npx esbuild firebase-app.js --bundle --format=esm --outfile=www/firebase-app.bundle.js --external:https://*\n          npx esbuild updater.js --bundle --format=esm --outfile=www/updater.bundle.js
           npx cap sync android
 
       - name: Build debug APK
