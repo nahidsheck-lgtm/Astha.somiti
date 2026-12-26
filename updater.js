@@ -1,6 +1,10 @@
 import { registerPlugin } from '@capacitor/core';
 
 const NativeUpdater = registerPlugin('AsthaUpdater');
+const NativeBackup = registerPlugin('AsthaBackup');
+window.downloadAsthaBackup = async function (options) {
+  return NativeBackup.save(options);
+};
 let availableUpdate = null;
 
 function setStatus(message) {
