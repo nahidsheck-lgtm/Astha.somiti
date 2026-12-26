@@ -510,6 +510,7 @@ header .head .logo img{width:100%!important;height:100%!important;object-fit:con
 
 
 
+<style id="header-logo-position-fix">header .head>.logo{transform:translateY(7px)}@media(max-width:600px){header .head>.logo{transform:translateY(7px)}}</style>
 </head>
 <body>
 <section id="authSplash" class="auth-splash hidden" aria-live="polite">
@@ -598,7 +599,31 @@ function editCustomer(id){let c=db.customers.find(x=>x.id===id);if(!c)return;let
 function sendWA(id,i){let c=db.customers.find(x=>x.id===id),p=c.payments[i];if(!c||!p)return;let paid=c.payments.slice(0,i+1).reduce((a,x)=>a+Number(x.amount),0),due=Math.max(0,Number(c.total)-paid),bkash=db.settings?.bkashNumber||'01916636654',msg=`আস্থা সমিতি (Astha Somiti)\nআসসালামু আলাইকুম।\nপ্রিয় ${c.name},\nআপনার কিস্তির হিসাব জানানো হলো।\nID: ${c.loginId}\nতারিখ: ${p.date}\nএইবার জমা: ${money(p.amount)}\nএ পর্যন্ত মোট জমা: ${money(paid)}\nমোট পরিশোধযোগ্য: ${money(c.total)}\nবর্তমান বকেয়া: ${money(due)}\nঅনুগ্রহ করে নির্ধারিত সময়ের মধ্যে বকেয়া টাকা যথাযথভাবে পরিশোধ করুন।\nবিকাশ (পার্সোনাল): ${bkash}\nআস্থার সাথে থাকার জন্য ধন্যবাদ।\n— আস্থা সমিতি`;let phone=c.phone.replace(/\D/g,'');if(phone.startsWith('0'))phone='88'+phone;window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank')}
 function customerLogin(){let id=el('custLoginId').value.trim().toUpperCase(),c=db.customers.find(x=>String(x.loginId).toUpperCase()===id);if(!c)return alert('লগইন আইডি সঠিক নয়');hideAll();document.body.classList.add('customer-view-mode');el('customerView').classList.remove('hidden');let t=totals(c);const customerLogo=document.querySelector('header .head .logo img')?.src||'';el('customerView').innerHTML=`<div class="panel"><div class="customer-brand-center"><img src="${customerLogo}" alt="আস্থা সমিতির লোগো"><div class="customer-brand-name">আস্থা সমিতি</div><div class="customer-brand-subtitle">গ্রাহকের কিস্তি ব্যবস্থাপনা</div></div><div class="row"><div><h2>স্বাগতম, ${esc(c.name)}</h2><div class="muted">লগইন আইডি: ${esc(c.loginId)}</div></div><button class="secondary" onclick="init()">লগআউট</button></div><div class="grid" style="margin-top:14px"><div class="stat"><small>মোট দিতে হবে</small><strong>${money(c.total)}</strong></div><div class="stat"><small>মোট জমা</small><strong>${money(t.paid)}</strong></div><div class="stat"><small>বাকি</small><strong>${money(t.due)}</strong></div></div><h3 style="margin-top:18px">জমার বিবরণ</h3><div class="tablewrap"><table><tr><th>ক্রম</th><th>তারিখ</th><th>জমা</th><th>মোট জমা</th><th>বাকি</th></tr>${c.payments.map((p,i)=>{let sum=c.payments.slice(0,i+1).reduce((a,x)=>a+Number(x.amount),0);return`<tr><td>${bn(i+1)}</td><td>${esc(p.date)}</td><td>${money(p.amount)}</td><td>${money(sum)}</td><td>${money(Math.max(0,c.total-sum))}</td></tr>`}).join('')}</table></div></div>`}
 function changeAdmin(){let p=el('newAdminPhone').value.trim(),pin=el('newAdminPin').value,b=el('bkashNumber')?.value.trim()||'01916636654';if(!p||!pin)return alert('তথ্য দিন');if(!/^(?:\d{4}|\d{8})$/.test(pin))return alert('পাসওয়ার্ড অবশ্যই ৪ অথবা ৮ সংখ্যার হতে হবে');db.admin={...db.admin,phone:p,pin};db.settings=db.settings||{};db.settings.bkashNumber=b;save();alert('সেটিংস সংরক্ষিত হয়েছে')}
-function exportData(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='astha-somiti-backup.json';a.click();URL.revokeObjectURL(u)}
+async function exportData(){
+ if(!db){alert('ব্যাকআপ করার মতো ডেটা পাওয়া যায়নি।');return}
+ const json=JSON.stringify(db,null,2);
+ try{
+  if(typeof window.downloadAsthaBackup==='function' && window.Capacitor){
+   const bytes=new TextEncoder().encode(json);
+   let binary='';
+   for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+   const base64=btoa(binary);
+   const result=await window.downloadAsthaBackup({fileName:'astha-somiti-backup.json',data:base64});
+   alert('ব্যাকআপ Downloads ফোল্ডারে সেভ হয়েছে।');
+   return result;
+  }
+  const blob=new Blob([json],{type:'application/json;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='astha-somiti-backup.json';a.style.display='none';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  alert('ব্যাকআপ ডাউনলোড শুরু হয়েছে।');
+ }catch(e){
+  console.error('Backup download failed',e);
+  alert('ব্যাকআপ ডাউনলোড হয়নি। আবার চেষ্টা করুন। '+(e?.message||''));
+ }
+}
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.admin||!Array.isArray(x.customers))throw 0;x.trash=Array.isArray(x.trash)?x.trash:[];db=x;save();alert('ইমপোর্ট সফল');renderDash()}catch(_){alert('ফাইল সঠিক নয়')}};r.readAsText(f)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
