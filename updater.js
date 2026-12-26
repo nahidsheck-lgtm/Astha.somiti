@@ -9,7 +9,7 @@ function setStatus(message) {
 }
 
 function parseVersion(value) {
-  const match = String(value || '').match(/(\\d+(?:\\.\\d+)*)/);
+  const match = String(value || '').match(/(\d+(?:\.\d+)*)/);
   return match ? match[1].split('.').map(Number) : [0];
 }
 
